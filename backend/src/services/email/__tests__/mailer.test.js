@@ -100,6 +100,15 @@ describe("sendSecurityNotice", () => {
     expect(sentBody(fetchMock, 0).textContent).toContain("https://app.example.com");
     expect(sentBody(fetchMock, 1).textContent).not.toContain("https://app.example.com");
   });
+
+  it("links to FRONTEND_URL when it is set", async () => {
+    vi.stubEnv("FRONTEND_URL", "https://app.example.com/applicant-zero/");
+    const fetchMock = mockFetch(accepted);
+
+    await sendSecurityNotice("dana@example.com", "mfa_reset");
+
+    expect(sentBody(fetchMock).textContent).toContain("https://app.example.com/applicant-zero/");
+  });
 });
 
 describe("delivery without Brevo", () => {

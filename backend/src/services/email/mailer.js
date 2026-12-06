@@ -170,7 +170,7 @@ async function sendCodeEmail(to, code, kind) {
 async function sendSecurityNotice(to, kind) {
   const notice = NOTICES[kind];
   const when = new Date().toUTCString();
-  const site = process.env.FRONTEND_ORIGIN || "";
+  const site = process.env.FRONTEND_URL || process.env.FRONTEND_ORIGIN || "";
   const siteLine = kind === "account_deleted" || !site ? "" : `\n\n${site}`;
 
   await deliver({

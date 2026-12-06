@@ -1,7 +1,7 @@
 # <b style="color:#e8ebf3">Applicant Zer</b><img src="frontend/public/favicon.svg" alt="" height="22" align="abstop" />
 
-[![Deploy](https://github.com/sagikan/sagikan.github.io/actions/workflows/deploy.yml/badge.svg)](https://github.com/sagikan/sagikan.github.io/actions/workflows/deploy.yml)
-[![CI](https://github.com/sagikan/sagikan.github.io/actions/workflows/ci.yml/badge.svg)](https://github.com/sagikan/sagikan.github.io/actions/workflows/ci.yml)
+[![Deploy](https://github.com/sagikan/applicant-zero/actions/workflows/deploy.yml/badge.svg)](https://github.com/sagikan/applicant-zero/actions/workflows/deploy.yml)
+[![CI](https://github.com/sagikan/applicant-zero/actions/workflows/ci.yml/badge.svg)](https://github.com/sagikan/applicant-zero/actions/workflows/ci.yml)
 
 - Log every application from submission to offer
 - Discover matching openings

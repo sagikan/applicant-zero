@@ -33,12 +33,12 @@ function contentSecurityPolicy(apiUrl) {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode, isPreview }) => {
   const env = loadEnv(mode, import.meta.dirname, "VITE_");
 
   return {
     plugins: [react(), contentSecurityPolicy(env.VITE_API_URL)],
-    base: "/",
+    base: command === "build" || isPreview ? "/applicant-zero/" : "/",
     build: { chunkSizeWarningLimit: 800 },
     test: {
       environment: "jsdom",
