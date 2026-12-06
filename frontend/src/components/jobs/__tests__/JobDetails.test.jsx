@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import JobDetails, { MatchSkills, ScoreRing } from "../JobDetails";
+import JobDetails, { GhostHint, MatchSkills, ScoreRing } from "../JobDetails";
 
 const JOB = { match_have: ["React", "Node.js"], match_missing: ["Go", "Kafka"], match_reason: "" };
 const DETAILED_JOB = {
@@ -92,6 +92,45 @@ describe("JobDetails", () => {
     expect(name).toHaveAttribute("title", DETAILED_JOB.company);
     expect(name.nextElementSibling).toHaveAttribute("href", DETAILED_JOB.url);
     expect(name.nextElementSibling).toHaveTextContent("View posting");
+  });
+
+  it("explains why the job may be a ghost job", () => {
+    render(<JobDetails job={{ ...DETAILED_JOB, reposts: 2 }} onClose={() => {}} />);
+
+    expect(screen.getByText("Possible ghost job: re-posted twice")).toBeInTheDocument();
+  });
+
+  it("shows no ghost job hint for a job listed recently and never re-posted", () => {
+    render(<JobDetails job={{ ...DETAILED_JOB, listed_since: null, reposts: 0 }} onClose={() => {}} />);
+
+    expect(screen.queryByText(/ghost job/i)).not.toBeInTheDocument();
+  });
+});
+
+describe("GhostHint", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("gives the ghost a button described by a tip with the hint", () => {
+    render(<GhostHint hint="Possible ghost job: open for 9 weeks" className="job-ghost-badge" />);
+
+    expect(screen.getByRole("button", { name: "Possible ghost job" })).toHaveAccessibleDescription("Possible ghost job: open for 9 weeks");
+    expect(screen.getByRole("tooltip")).toHaveClass("info-tip");
+  });
+
+  it("moves the tip back inside its card when it opens past the card's left edge", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function () {
+      return this.classList.contains("job-card") ? { left: 0, right: 300 } : { left: -40, right: 160 };
+    });
+    render(
+      <ul>
+        <li className="job-card"><GhostHint hint="Possible ghost job: re-posted once" className="job-ghost-badge" /></li>
+      </ul>
+    );
+    act(() => screen.getByRole("button", { name: "Possible ghost job" }).focus());
+
+    expect(screen.getByRole("tooltip").style.getPropertyValue("--tip-shift")).toBe("48px");
   });
 });
 

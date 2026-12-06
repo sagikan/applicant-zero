@@ -5431,6 +5431,72 @@ a {
   color: var(--rejected);
 }
 
+.job-ghost {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-muted);
+}
+
+.job-ghost-button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+}
+
+.job-ghost .info-tip {
+  transform: translateX(calc(-50% + var(--tip-shift, 0px)));
+}
+
+.job-ghost:hover .info-tip,
+.job-ghost:focus-within .info-tip {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Lifts the card so the open tip lies over the cards below it */
+.job-card:has(.job-ghost:hover, .job-ghost:focus-within) {
+  z-index: 30;
+}
+
+/* The phone layout's ghost, in the info line after the workplace dot */
+.job-ghost-inline {
+  display: none;
+  color: var(--interview);
+}
+
+/* Sits on the logo's bottom-right corner, in the logo's grid cell since the logo clips what is inside it */
+.job-ghost-badge {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  justify-self: end;
+  z-index: 1;
+  color: var(--interview);
+  transform: translate(7px, 14px);
+}
+
+/* A filled body and an edge in the card's color keep the ghost readable over any logo */
+.job-ghost-badge svg {
+  width: 20px;
+  height: 20px;
+  filter: drop-shadow(0 0 1px var(--card-bg, var(--surface))) drop-shadow(0 0 1px var(--card-bg, var(--surface)));
+}
+
+.job-ghost-badge svg path {
+  fill: color-mix(in srgb, var(--interview) 22%, var(--card-bg, var(--surface)));
+}
+
+.job-card-top:has(> .job-ghost-badge) > .avatar {
+  grid-row: 1;
+}
+
 .job-posting-link svg {
   flex-shrink: 0;
 }
@@ -7545,6 +7611,14 @@ body.is-sorting * {
     row-gap: 8px;
   }
 
+  .job-card-top > .job-ghost-badge {
+    display: none;
+  }
+
+  .job-meta > .job-ghost-inline {
+    display: inline-flex;
+  }
+
   .job-card-grid > .job-heading {
     grid-column: 1;
   }
@@ -7580,7 +7654,7 @@ body.is-sorting * {
   }
 
   .job-card-grid .job-posting-link,
-  .job-card-grid .job-meta > .app-meta-item:not(.job-location) {
+  .job-card-grid .job-meta > .app-meta-item:not(.job-location, .job-ghost-inline) {
     display: none;
   }
 

@@ -40,3 +40,14 @@ export function FreshnessCalendar({ level }) {
     </CalendarIcon>
   );
 }
+
+// Ghost outline, for a posting that may not be a real opening
+export function GhostIcon() {
+  return (
+    <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+      <path d="M4.5 16.5V9a5.5 5.5 0 0 1 11 0v7.5l-1.85-1.4-1.85 1.4L10 15.1l-1.8 1.4-1.85-1.4z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+      <circle cx="8" cy="9" r="1.1" fill="currentColor" />
+      <circle cx="12" cy="9" r="1.1" fill="currentColor" />
+    </svg>
+  );
+}

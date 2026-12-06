@@ -1,13 +1,38 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import CompanyAvatar from "../ui/CompanyAvatar";
 import { formatDate } from "../../lib/api";
 import JobDescription from "./JobDescription";
-import { postingAge, scoreLevel } from "./jobInfo";
-import { CalendarIcon, ExternalIcon, FreshnessCalendar, PinIcon } from "./JobIcons";
+import { ghostHint, postingAge, scoreLevel, tipShift } from "./jobInfo";
+import { CalendarIcon, ExternalIcon, FreshnessCalendar, GhostIcon, PinIcon } from "./JobIcons";
 
 // Shows a posting date with its age on hover
 export function PostedDate({ postedAt }) {
   return <span title={postingAge(postedAt).label}>{formatDate(postedAt)}</span>;
+}
+
+// Shows a ghost that explains on hover or focus why a job may be a ghost job, in the same tip as the stats' info buttons
+export function GhostHint({ hint, className }) {
+  const tipId = useId();
+  const tipRef = useRef(null);
+
+  // Moves the tip sideways so it stays inside its card and the window
+  const placeTip = () => {
+    const tip = tipRef.current;
+    tip.style.setProperty("--tip-shift", "0px");
+    const card = tip.closest(".job-card").getBoundingClientRect();
+    const bounds = { left: Math.max(card.left, 0), right: Math.min(card.right, window.innerWidth) };
+
+    tip.style.setProperty("--tip-shift", `${tipShift(tip.getBoundingClientRect(), bounds)}px`);
+  };
+
+  return (
+    <span className={`job-ghost ${className}`} onPointerEnter={placeTip} onFocus={placeTip}>
+      <button type="button" className="job-ghost-button" aria-label="Possible ghost job" aria-describedby={tipId}>
+        <GhostIcon />
+      </button>
+      <span ref={tipRef} id={tipId} role="tooltip" className="info-tip">{hint}</span>
+    </span>
+  );
 }
 
 // Shows the match score as a ring that fills up when it first appears
@@ -143,6 +168,7 @@ export function MatchSkills({ job, split = false }) {
 function JobDetails({ job, onClose }) {
   const dialogRef = useRef(null);
   const titleId = `job-details-${job.id}`;
+  const ghost = ghostHint(job);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -205,6 +231,12 @@ function JobDetails({ job, onClose }) {
                     <span className="visually-hidden">Posted</span>
                   </dt>
                   <dd><PostedDate postedAt={job.posted_at} /></dd>
+                </>
+              )}
+              {ghost && (
+                <>
+                  <dt className="job-ghost"><GhostIcon /><span className="visually-hidden">Ghost job hint</span></dt>
+                  <dd>{ghost}</dd>
                 </>
               )}
             </dl>

@@ -3,8 +3,8 @@ import CompanyAvatar from "../components/ui/CompanyAvatar";
 import AddJobModal from "../components/jobs/AddJobModal";
 import ProfileModal from "../components/jobs/ProfileModal";
 import TailorModal from "../components/jobs/TailorModal";
-import JobDetails, { MatchSkills, PostedDate, ScoreRing } from "../components/jobs/JobDetails";
-import { isFreshJob, postingAge, scoreLevel } from "../components/jobs/jobInfo";
+import JobDetails, { GhostHint, MatchSkills, PostedDate, ScoreRing } from "../components/jobs/JobDetails";
+import { ghostHint, isFreshJob, postingAge, scoreLevel } from "../components/jobs/jobInfo";
 import { CalendarIcon, ExternalIcon, FreshnessCalendar, PinIcon } from "../components/jobs/JobIcons";
 import { apiRequest, localISO, toDateInput } from "../lib/api";
 import { downloadSavedCv } from "../utils/resume/cvPdf";
@@ -210,12 +210,14 @@ function JobCard({ job, onTailor, onApply, onDismiss, onDownload }) {
   const [busy, setBusy] = useState(false);
   const applied = job.state === "applied";
   const isNew = isFreshJob(job);
+  const ghost = ghostHint(job);
 
   return (
     <li className={`job-card${applied ? " job-applied" : ""}${job.match_score !== null ? ` match-${scoreLevel(job.match_score)}` : ""}`}>
       <div className="job-card-top job-card-grid">
         {isNew && <span className="job-new-tag">New!</span>}
         <CompanyAvatar company={job.company} />
+        {ghost && <GhostHint hint={ghost} className="job-ghost-badge" />}
 
         <div className="job-heading">
           <h3 className="job-title">
@@ -241,6 +243,7 @@ function JobCard({ job, onTailor, onApply, onDismiss, onDownload }) {
             {job.workplace_model && (
               <span className={`app-tag workplace-tag mix-${job.workplace_model.toLowerCase()}`}>{job.workplace_model}</span>
             )}
+            {ghost && <GhostHint hint={ghost} className="app-meta-item job-ghost-inline" />}
             {job.posted_at && (
               <span className={`app-meta-item app-date-item${applied ? "" : ` posted-${postingAge(job.posted_at).level}`}`}>
                 {applied ? <CalendarIcon /> : <FreshnessCalendar level={postingAge(job.posted_at).level} />}
