@@ -84,4 +84,29 @@ describe("refreshBoard", () => {
     expect(posting.rows).toEqual([{ title: "Senior Engineer", description: "Build things" }]);
     expect(after.rows[0]).toEqual({ active: true, failures: 0 });
   });
+
+  it("records the role of a posting that closed, with its title folded into a key", async () => {
+    const board = await db.query(
+      `INSERT INTO job_boards (provider, token, source) VALUES ('smartrecruiters', 'Acme', 'techmap') RETURNING id, provider, token, company`
+    );
+    const { id } = board.rows[0];
+    await db.query(
+      `INSERT INTO job_postings (board_id, external_id, company, title, url, description) VALUES
+         ($1, '1', 'Acme', 'Engineer', 'https://jobs.smartrecruiters.com/Acme/1', 'Build things'),
+         ($1, '2', 'Acme', ' Backend   Engineer ', 'https://jobs.smartrecruiters.com/Acme/2', 'Build APIs')`,
+      [id]
+    );
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({
+      offset: 0,
+      totalFound: 1,
+      content: [{ id: "1", name: "Engineer", company: { identifier: "Acme", name: "Acme" }, location: { city: "Tel Aviv", country: "il" } }]
+    })));
+
+    await feeds.refreshBoard(board.rows[0]);
+    const roles = await db.query(`SELECT board_id, title_key, url FROM closed_roles`);
+    const postings = await db.query(`SELECT external_id FROM job_postings WHERE board_id = $1`, [id]);
+
+    expect(roles.rows).toEqual([{ board_id: id, title_key: "backend engineer", url: "https://jobs.smartrecruiters.com/Acme/2" }]);
+    expect(postings.rows).toEqual([{ external_id: "1" }]);
+  });
 });

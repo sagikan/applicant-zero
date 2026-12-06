@@ -22,6 +22,21 @@ const JOB_FIELDS = `
   TO_CHAR(posted_at, 'YYYY-MM-DD') AS posted_at,
   EXISTS (SELECT 1 FROM cv_tailorings WHERE cv_tailorings.job_id = jobs.id) AS has_tailoring
 `;
+/* For ghost job hints: the earliest day the posting was dated or seen in the feed, and how many earlier listings of the
+   same role on its board closed before it appeared (one day of slack covers a listing swapped in the same refresh) */
+const LISTING_JOIN = `
+  LEFT JOIN LATERAL (
+    SELECT MIN(LEAST(p.posted_at, p.first_seen_at)) AS since, COUNT(DISTINCT r.url)::int AS reposts
+    FROM job_postings p
+    LEFT JOIN closed_roles r ON r.board_id = p.board_id AND r.title_key = ${feeds.roleKey("p.title")}
+      AND r.url <> p.url AND r.closed_at <= p.first_seen_at + INTERVAL '1 day'
+    WHERE p.url = jobs.url
+  ) listing ON TRUE
+`;
+const LISTING_FIELDS = `
+  TO_CHAR(LEAST(jobs.posted_at, listing.since), 'YYYY-MM-DD') AS listed_since,
+  COALESCE(listing.reposts, 0) AS reposts
+`;
 const TAILORING_FIELDS = `job_id, cv, gaps, flags, include_grade_sheet, updated_at`;
 const MAX_MANUAL_JOBS = 2000;
 const MAX_APPLIED_JOBS = 100;
@@ -228,7 +243,7 @@ router.get("/", async (req, res) => {
   try {
     const [jobs, search] = await Promise.all([
       db.query(
-        `SELECT ${JOB_FIELDS} FROM jobs
+        `SELECT ${JOB_FIELDS}, ${LISTING_FIELDS} FROM jobs ${LISTING_JOIN}
          WHERE user_id = $1 AND ${inStates(VISIBLE)}
            AND NOT (source = 'search' AND ${canMove("expire")}
                     AND COALESCE(posted_at, created_at) < NOW() - make_interval(days => $2))

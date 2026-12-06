@@ -141,6 +141,15 @@ describe("refreshBoard", () => {
     expect(callsWith("DELETE FROM jobs WHERE source = 'search'")[0][1]).toEqual([["https://boards.greenhouse.io/melio/jobs/99"]]);
   });
 
+  it("records the roles of the postings that closed, so a role listed again shows as re-posted", async () => {
+    mockFetch(() => jsonResponse({ jobs: [ghJob(1)] }));
+    await feeds.refreshBoard(BOARD);
+
+    const [sql] = callsWith("RETURNING url")[0];
+
+    expect(sql).toContain(`INSERT INTO closed_roles (board_id, title_key, url) SELECT $1, ${feeds.roleKey("title")}, url FROM gone`);
+  });
+
   it("records the success and the company's name on the board, switching it back on", async () => {
     mockFetch(() => jsonResponse({ jobs: [ghJob(1, { company_name: "Melio Payments" })] }));
     await feeds.refreshBoard(BOARD);
@@ -571,12 +580,19 @@ describe("markClosed", () => {
   });
 });
 
+describe("roleKey", () => {
+  it("returns SQL that lowercases a title and folds its spaces", () => {
+    expect(feeds.roleKey("p.title")).toBe("LOWER(REGEXP_REPLACE(TRIM(p.title), '\\s+', ' ', 'g'))");
+  });
+});
+
 describe("removeOldPostings", () => {
-  it("removes old, unseen and closed postings and old found jobs, returning how many jobs it removed", async () => {
+  it("removes old, unseen and closed postings, old closed roles and old found jobs, returning how many jobs it removed", async () => {
     const query = vi.spyOn(db, "query").mockImplementation(async (sql) => (sql.includes("DELETE FROM jobs") ? { rows: [], rowCount: 3 } : rows()));
 
     expect(await feeds.removeOldPostings()).toBe(3);
-    expect(query.mock.calls.map(([, params]) => params)).toEqual([[90], [14], [90], [90]]);
+    expect(query.mock.calls.map(([, params]) => params)).toEqual([[90], [14], [90], [90], [90]]);
+    expect(query.mock.calls[3][0]).toContain("DELETE FROM closed_roles");
   });
 });
 

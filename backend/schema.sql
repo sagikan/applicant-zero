@@ -292,6 +292,18 @@ CREATE TABLE IF NOT EXISTS closed_postings (
     closed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+CREATE TABLE IF NOT EXISTS closed_roles (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    board_id BIGINT NOT NULL REFERENCES job_boards(id)
+        ON DELETE CASCADE,
+    title_key TEXT NOT NULL,
+    url TEXT NOT NULL,
+    closed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS closed_roles_board_title_idx
+    ON closed_roles(board_id, title_key);
+
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS checked_at TIMESTAMPTZ;
 
 CREATE TABLE IF NOT EXISTS feed_state (

@@ -41,6 +41,11 @@ const DESCRIPTION_LIMIT = 6000;
 const LOCK_KEY = 73_514_201;
 const ENTRY_WORDS = /\b(junior|jr|entry|graduate|intern|internship|student)\b/i;
 
+// Returns SQL that turns a title column into the key that matches the same role listed again
+function roleKey(column) {
+  return `LOWER(REGEXP_REPLACE(TRIM(${column}), '\\s+', ' ', 'g'))`;
+}
+
 // Removes tracking parameters and the hash from a URL
 function cleanUrl(value) {
   try {
@@ -149,6 +154,10 @@ async function removeOldPostings() {
   );
   await db.query(
     `DELETE FROM closed_postings WHERE closed_at < NOW() - make_interval(days => $1)`,
+    [MAX_AGE_DAYS]
+  );
+  await db.query(
+    `DELETE FROM closed_roles WHERE closed_at < NOW() - make_interval(days => $1)`,
     [MAX_AGE_DAYS]
   );
   /* Untouched found jobs go with their postings. A dismissed job goes too, but only once its posting is gone from the
@@ -280,9 +289,15 @@ async function refreshBoard(board, areas = null) {
         [board.id, AGGREGATOR_UNSEEN_DAYS]
       );
     } else {
-      // Postings gone from the board closed; ones still listed but no longer kept (too old, elsewhere) are just dropped
+      /* Postings gone from the board closed, and their roles are recorded so a role listed again shows as re-posted.
+         Ones still listed but no longer kept (too old, elsewhere) are just dropped */
       const closed = await db.query(
-        `DELETE FROM job_postings WHERE board_id = $1 AND NOT (external_id = ANY($2::text[])) RETURNING url`,
+        `WITH gone AS (
+           DELETE FROM job_postings WHERE board_id = $1 AND NOT (external_id = ANY($2::text[])) RETURNING url, title
+         ), recorded AS (
+           INSERT INTO closed_roles (board_id, title_key, url) SELECT $1, ${roleKey("title")}, url FROM gone
+         )
+         SELECT url FROM gone`,
         [board.id, openIds]
       );
       await removeClosedJobs(closed.rows.map((row) => row.url));
@@ -586,5 +601,5 @@ async function ensureFresh({ onlyWhenStale = false } = {}) {
 
 module.exports = {
   ensureFresh, removeOldPostings, markClosed, refreshBoard, PROVIDERS, cleanUrl, searchRoles, discoveryQueries,
-  queriesForRun, MAX_AGE_DAYS
+  queriesForRun, roleKey, MAX_AGE_DAYS
 };

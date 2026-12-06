@@ -387,6 +387,39 @@ describe("GET /api/jobs", () => {
 
     expect((await client.get("/api/jobs")).body.jobs[0]).toMatchObject({ has_tailoring: true, posted_at: "2026-05-01" });
   });
+
+  it("gives the earliest day a job's posting was listed, and how often its role was re-posted on the same board", async () => {
+    const { client, user } = await signedInClient();
+    const url = "https://boards.greenhouse.io/acme/jobs/3";
+    const boards = await db.query(
+      `INSERT INTO job_boards (provider, token, source) VALUES ('greenhouse', 'acme', 'seed'), ('lever', 'acme', 'seed') RETURNING id`
+    );
+    const [board, otherBoard] = boards.rows.map((row) => row.id);
+    const listed = await createJob(user.id, { url, posted_at: new Date("2026-11-20T10:00:00Z") });
+    const unlisted = await createJob(user.id, { company: "Other", url: "https://example.com/jobs/1", posted_at: new Date("2026-11-25T10:00:00Z") });
+
+    await db.query(
+      `INSERT INTO job_postings (board_id, external_id, company, title, url, posted_at, first_seen_at)
+       VALUES ($1, '3', 'Acme', 'Backend  Engineer', $2, '2026-11-20T10:00:00Z', '2026-09-01T10:00:00Z')`,
+      [board, url]
+    );
+    await db.query(
+      `INSERT INTO closed_roles (board_id, title_key, url, closed_at) VALUES
+         ($1, 'backend engineer', 'https://boards.greenhouse.io/acme/jobs/1', '2026-08-01T10:00:00Z'),
+         ($1, 'backend engineer', 'https://boards.greenhouse.io/acme/jobs/2', '2026-09-02T09:00:00Z'),
+         ($1, 'backend engineer', 'https://boards.greenhouse.io/acme/jobs/2', '2026-08-15T10:00:00Z'),
+         ($1, 'backend engineer', 'https://boards.greenhouse.io/acme/jobs/4', '2026-10-01T10:00:00Z'),
+         ($1, 'backend engineer', $2, '2026-08-01T10:00:00Z'),
+         ($1, 'frontend engineer', 'https://boards.greenhouse.io/acme/jobs/5', '2026-08-01T10:00:00Z'),
+         ($3, 'backend engineer', 'https://jobs.lever.co/acme/6', '2026-08-01T10:00:00Z')`,
+      [board, url, otherBoard]
+    );
+
+    const { jobs } = (await client.get("/api/jobs")).body;
+
+    expect(jobs.find((job) => job.id === String(listed))).toMatchObject({ listed_since: "2026-09-01", reposts: 2 });
+    expect(jobs.find((job) => job.id === String(unlisted))).toMatchObject({ listed_since: "2026-11-25", reposts: 0 });
+  });
 });
 
 describe("POST /api/jobs", () => {
